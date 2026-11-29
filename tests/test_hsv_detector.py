@@ -27,6 +27,12 @@ def test_finds_cyan_rectangle_with_exact_box():
     assert [d.box for d in detections] == [Box(50, 40, 60, 50)]
 
 
+def test_hsv_detection_has_placeholder_score_and_colour():
+    frame = paint(blank_frame(), 50, 40, 60, 50, CYAN)
+    detections = HsvDetector.from_preset("cyan").detect(frame)
+    assert detections == [Detection(Box(50, 40, 60, 50), score=1.0)]
+
+
 def test_empty_frame_gives_nothing():
     assert HsvDetector.from_preset("cyan").detect(blank_frame()) == []
 
@@ -78,11 +84,6 @@ def test_box_center_and_area():
     assert box.area == 1200
 
 
-def test_unknown_preset_raises():
-    with pytest.raises(ValueError):
-        HsvDetector.from_preset("purple")
-
-
 def test_score_too_high_raises():
     with pytest.raises(ValueError):
         Detection(Box(10, 10, 25, 25), 1.5)
@@ -93,7 +94,7 @@ def test_score_too_low_raises():
         Detection(Box(10, 10, 25, 25), -0.5)
 
 
-def test_detection_edge_case():
+def test_score_boundaries_are_allowed():
     box = Box(10, 10, 25, 25)
     assert Detection(box, 0.0).score == 0.0
     assert Detection(box, 1.0).score == 1.0
@@ -102,6 +103,11 @@ def test_detection_edge_case():
 def test_colour_defaults_to_none():
     box = Box(10, 10, 25, 25)
     assert Detection(box, 0.5).colour is None
+
+
+def test_unknown_preset_raises():
+    with pytest.raises(ValueError):
+        HsvDetector.from_preset("purple")
 
 
 @pytest.mark.parametrize(

@@ -51,9 +51,9 @@ def main(argv: list[str] | None = None) -> int:
             blend = cv2.bitwise_and(frame, frame, mask=mask)
             for det in detections:
                 box = det.box
-                x, y, width, height = int(box.x), int(box.y), int(box.width), int(box.height)
+                x, y, w, h = int(box.x), int(box.y), int(box.width), int(box.height)
                 cv2.rectangle(
-                    frame, (x, y), (x + width, y + height),
+                    frame, (x, y), (x + w, y + h),
                     (0, 255, 0), 2,
                 )
 
