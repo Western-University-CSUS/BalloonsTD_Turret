@@ -46,12 +46,14 @@ def main(argv: list[str] | None = None) -> int:
                 print("Failed to read a frame from the camera", file=sys.stderr)
                 return 1
 
-            boxes, mask = detector.detect_with_mask(frame)
+            detections, mask = detector.detect_with_mask(frame)
             hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
             blend = cv2.bitwise_and(frame, frame, mask=mask)
-            for box in boxes:
+            for det in detections:
+                box = det.box
+                x, y, width, height = int(box.x), int(box.y), int(box.width), int(box.height)
                 cv2.rectangle(
-                    frame, (box.x, box.y), (box.x + box.width, box.y + box.height),
+                    frame, (x, y), (x + width, y + height),
                     (0, 255, 0), 2,
                 )
 
