@@ -2,7 +2,7 @@ import cv2
 import numpy as np
 import pytest
 
-from pinpoint.detectors import COLOR_PRESETS, Box, HsvDetector
+from pinpoint.detectors import COLOR_PRESETS, Box, Detection, HsvDetector
 
 CYAN = (92, 200, 200)
 RED_LOW = (5, 200, 200)
@@ -23,7 +23,14 @@ def paint(frame, x, y, width, height, hsv):
 
 def test_finds_cyan_rectangle_with_exact_box():
     frame = paint(blank_frame(), 50, 40, 60, 50, CYAN)
-    assert HsvDetector.from_preset("cyan").detect(frame) == [Box(50, 40, 60, 50)]
+    detections = HsvDetector.from_preset("cyan").detect(frame)
+    assert [d.box for d in detections] == [Box(50, 40, 60, 50)]
+
+
+def test_hsv_detection_has_placeholder_score_and_colour():
+    frame = paint(blank_frame(), 50, 40, 60, 50, CYAN)
+    detections = HsvDetector.from_preset("cyan").detect(frame)
+    assert detections == [Detection(Box(50, 40, 60, 50), score=1.0)]
 
 
 def test_empty_frame_gives_nothing():
@@ -44,7 +51,8 @@ def test_small_blob_cannot_beat_real_balloon():
     frame = blank_frame()
     paint(frame, 10, 10, 8, 8, CYAN)
     paint(frame, 150, 100, 50, 60, CYAN)
-    assert HsvDetector.from_preset("cyan").detect(frame) == [Box(150, 100, 50, 60)]
+    detections = HsvDetector.from_preset("cyan").detect(frame)
+    assert [d.box for d in detections] == [Box(150, 100, 50, 60)]
 
 
 def test_wide_blob_is_rejected_by_aspect_ratio():
@@ -56,23 +64,14 @@ def test_red_is_found_at_both_ends_of_hue_axis():
     frame = blank_frame()
     paint(frame, 20, 20, 50, 50, RED_LOW)
     paint(frame, 200, 120, 40, 40, RED_HIGH)
-    boxes = HsvDetector.from_preset("red").detect(frame)
-    assert boxes == [Box(20, 20, 50, 50), Box(200, 120, 40, 40)]
-
-
-def test_boxes_are_sorted_largest_first():
-    frame = blank_frame()
-    paint(frame, 10, 10, 30, 30, CYAN)
-    paint(frame, 100, 10, 60, 60, CYAN)
-    paint(frame, 200, 150, 40, 40, CYAN)
-    areas = [box.area for box in HsvDetector.from_preset("cyan").detect(frame)]
-    assert areas == [3600, 1600, 900]
+    detections = HsvDetector.from_preset("red").detect(frame)
+    assert {d.box for d in detections} == {Box(20, 20, 50, 50), Box(200, 120, 40, 40)}
 
 
 def test_detect_with_mask_returns_binary_mask():
     frame = paint(blank_frame(), 50, 40, 60, 50, CYAN)
-    boxes, mask = HsvDetector.from_preset("cyan").detect_with_mask(frame)
-    assert boxes == [Box(50, 40, 60, 50)]
+    detections, mask = HsvDetector.from_preset("cyan").detect_with_mask(frame)
+    assert [d.box for d in detections] == [Box(50, 40, 60, 50)]
     assert mask.shape == frame.shape[:2]
     assert mask.dtype == np.uint8
     assert set(np.unique(mask)) == {0, 255}
@@ -83,6 +82,27 @@ def test_box_center_and_area():
     box = Box(10, 20, 30, 40)
     assert box.center == (25.0, 40.0)
     assert box.area == 1200
+
+
+def test_score_too_high_raises():
+    with pytest.raises(ValueError):
+        Detection(Box(10, 10, 25, 25), 1.5)
+
+
+def test_score_too_low_raises():
+    with pytest.raises(ValueError):
+        Detection(Box(10, 10, 25, 25), -0.5)
+
+
+def test_score_boundaries_are_allowed():
+    box = Box(10, 10, 25, 25)
+    assert Detection(box, 0.0).score == 0.0
+    assert Detection(box, 1.0).score == 1.0
+
+
+def test_colour_defaults_to_none():
+    box = Box(10, 10, 25, 25)
+    assert Detection(box, 0.5).colour is None
 
 
 def test_unknown_preset_raises():

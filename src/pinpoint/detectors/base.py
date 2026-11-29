@@ -8,21 +8,32 @@ import numpy as np
 class Box:
     """Axis-aligned bounding box in pixels, origin at the top-left corner."""
 
-    x: int
-    y: int
-    width: int
-    height: int
+    x: float
+    y: float
+    width: float
+    height: float
 
     @property
     def center(self) -> tuple[float, float]:
         return self.x + self.width / 2, self.y + self.height / 2
 
     @property
-    def area(self) -> int:
+    def area(self) -> float:
         return self.width * self.height
 
 
-class Detector(Protocol):
-    """Finds balloons in a BGR frame and returns their boxes, largest first."""
+@dataclass(frozen=True)
+class Detection:
+    box: Box
+    score: float
+    colour: str | None = None  # colour class name, None if the detector can't tell
 
-    def detect(self, frame: np.ndarray) -> list[Box]: ...
+    def __post_init__(self) -> None:
+        if not 0 <= self.score <= 1:
+            raise ValueError(f"Score must be inside [0,1], got: {self.score}")
+
+
+class Detector(Protocol):
+    """Finds balloons in a BGR frame and returns one detection per balloon"""
+
+    def detect(self, frame: np.ndarray) -> list[Detection]: ...
