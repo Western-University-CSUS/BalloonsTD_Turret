@@ -25,7 +25,7 @@ class Box:
 @dataclass(frozen=True)
 class Detection:
     box: Box
-    score: float               # 0..1; reject anything outside in __post_init__
+    score: float
     colour: str | None = None  # colour class name, None if the detector can't tell
 
     def __post_init__(self) -> None:
@@ -34,8 +34,6 @@ class Detection:
 
 
 class Detector(Protocol):
-    """Finds balloons in a BGR frame and returns their boxes"""
-    
+    """Finds balloons in a BGR frame and returns one detection per balloon"""
+
     def detect(self, frame: np.ndarray) -> list[Detection]: ...
-            
-        

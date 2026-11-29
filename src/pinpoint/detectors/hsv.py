@@ -3,7 +3,7 @@ from collections.abc import Sequence
 import cv2
 import numpy as np
 
-from pinpoint.detectors.base import Box
+from pinpoint.detectors.base import Box, Detection
 
 HsvTriple = tuple[int, int, int]
 HsvRange = tuple[HsvTriple, HsvTriple]
@@ -56,23 +56,22 @@ class HsvDetector:
             raise ValueError(f"unknown preset {name!r}, choose from {sorted(COLOR_PRESETS)}")
         return cls(COLOR_PRESETS[name], **kwargs)
 
-    def detect_with_mask(self, frame: np.ndarray) -> tuple[list[Box], np.ndarray]:
-        """Return the boxes, largest first, and the binary mask they came from."""
+    def detect_with_mask(self, frame: np.ndarray) -> tuple[list[Detection], np.ndarray]:
+        """Return the detections captured and the mask they came from."""
         hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
         mask = np.zeros(hsv.shape[:2], dtype=np.uint8)
         for lower, upper in self.ranges:
             mask |= cv2.inRange(hsv, lower, upper)
         contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-        boxes = []
+        detections = []
         for contour in contours:
             if cv2.contourArea(contour) < self.min_area:
                 continue
             x, y, width, height = cv2.boundingRect(contour)
             if not self.min_aspect <= width / height <= self.max_aspect:
                 continue
-            boxes.append(Box(x, y, width, height))
-        boxes.sort(key=lambda box: box.area, reverse=True)
-        return boxes, mask
+            detections.append(Detection(Box(x, y, width, height), score=1.0, colour=None))
+        return detections, mask
 
-    def detect(self, frame: np.ndarray) -> list[Box]:
+    def detect(self, frame: np.ndarray) -> list[Detection]:
         return self.detect_with_mask(frame)[0]
