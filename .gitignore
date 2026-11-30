@@ -1,6 +1,6 @@
 #Local docs
 docs.local/
-
+/pinpoint-data/
 footage/
 *.mp4
 *.avi
