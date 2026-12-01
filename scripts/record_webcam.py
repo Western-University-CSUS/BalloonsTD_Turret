@@ -29,6 +29,7 @@ def parse_session(text: str) -> str:
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Record webcam footage to an mp4 file.")
     add_camera_args(parser)
+    parser.set_defaults(size=(1280, 720))
     parser.add_argument("--out-dir", default="footage", help="output folder (default footage)")
     parser.add_argument("--session", required=True, type=parse_session, 
                         metavar="YYYYMMDD_room_n", help="session id")
@@ -48,7 +49,7 @@ def main(argv: list[str] | None = None) -> int:
     out = None
     csv_file = None
     try:
-        cap = open_camera(args.camera, args.size)
+        cap = open_camera(args.camera, args.size, fourcc="MJPG")
         fps = measure_fps(cap, frames=60)
         print(describe_camera(cap, fps))
         width, height = frame_size(cap)
@@ -73,7 +74,6 @@ def main(argv: list[str] | None = None) -> int:
             out.write(frame)
             csv_file.write(f"{frame_index},{t_capture:.6f}\n")
             frame_index += 1
-
 
             counter.tick()
             display = frame.copy()
@@ -100,7 +100,6 @@ def main(argv: list[str] | None = None) -> int:
             csv_file.close()
         cv2.destroyAllWindows()
         
-
 
 if __name__ == "__main__":
     sys.exit(main())
