@@ -1,7 +1,7 @@
 import argparse
 import os
+import re
 import sys
-from datetime import datetime
 
 import cv2
 
@@ -16,15 +16,33 @@ from pinpoint.camera import (
 )
 
 
+def parse_session(text: str) -> str:
+    """Validate session id matches form YYYYMMDD_room_n"""
+    if re.fullmatch(r"[0-9]{8}_[a-z0-9-]+_[1-9][0-9]*", text) is None:
+        raise argparse.ArgumentTypeError(
+            f"expected YYYYMMDD_room_n as session id, got {text!r}"
+        )
+    return text
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Record webcam footage to an mp4 file.")
     add_camera_args(parser)
     parser.add_argument("--out-dir", default="footage", help="output folder (default footage)")
+    parser.add_argument("--session", required=True, type=parse_session, 
+                        metavar="YYYYMMDD_room_n", help="session id")
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
+    video_path = os.path.join(args.out_dir, f"{args.session}.mp4")
+    csv_path = os.path.join(args.out_dir, f"{args.session}_timestamps.csv")
+    for path in (video_path, csv_path):
+        if os.path.exists(path):
+            print(f"{path} already exists, use a different session id", file=sys.stderr)
+            return 1
+
     cap = None
     out = None
     try:
@@ -34,13 +52,11 @@ def main(argv: list[str] | None = None) -> int:
         width, height = frame_size(cap)
 
         os.makedirs(args.out_dir, exist_ok=True)
-        stamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-        path = os.path.join(args.out_dir, f"testing_{stamp}.mp4")
-        out = cv2.VideoWriter(path, cv2.VideoWriter_fourcc(*"mp4v"), fps, (width, height))
+        out = cv2.VideoWriter(video_path, cv2.VideoWriter_fourcc(*"mp4v"), fps, (width, height))
         if not out.isOpened():
-            print(f"Could not open video writer for {path}", file=sys.stderr)
+            print(f"Could not open video writer for {video_path}", file=sys.stderr)
             return 1
-        print(f"Recording to {path}")
+        print(f"Recording to {video_path}")
 
         counter = FpsCounter()
         while True:
