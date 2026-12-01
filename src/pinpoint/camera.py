@@ -36,11 +36,14 @@ def add_camera_args(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def open_camera(index: int = 0, size: tuple[int, int] | None = None) -> cv2.VideoCapture:
-    """Open a camera, optionally requesting a resolution."""
+def open_camera(index: int = 0, size: tuple[int, int] | None = None,
+                fourcc: str | None = None) -> cv2.VideoCapture:
+    """Open a camera, optionally requesting a pixel format and resolution."""
     cap = cv2.VideoCapture(index)
     if not cap.isOpened():
         raise CameraError(f"could not open camera {index}")
+    if fourcc is not None:
+        cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*fourcc))
     if size is not None:
         cap.set(cv2.CAP_PROP_FRAME_WIDTH, size[0])
         cap.set(cv2.CAP_PROP_FRAME_HEIGHT, size[1])
@@ -61,13 +64,15 @@ def frame_size(cap: cv2.VideoCapture) -> tuple[int, int]:
 def measure_fps(
     cap: cv2.VideoCapture,
     frames: int = 30,
+    warmup: int = 1,
     clock: Callable[[], float] = time.perf_counter,
 ) -> float:
     """Time `frames` reads and return the real frames per second."""
     # Many cameras take noticeably longer to deliver the first frame.
-    ok, _ = cap.read()
-    if not ok:
-        raise CameraError("failed to read a frame while measuring fps")
+    for _ in range(warmup):
+        ok, _ = cap.read()
+        if not ok:
+            raise CameraError("failed to read a frame while measuring fps")
     start = clock()
     for _ in range(frames):
         ok, _ = cap.read()

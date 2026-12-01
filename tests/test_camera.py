@@ -47,6 +47,13 @@ def test_measure_fps_skips_first_frame_and_times_the_rest():
     assert cap.reads == 31
 
 
+def test_measure_fps_skips_warmup_frames():
+    cap = FakeCapture(reads_ok=100)
+    fps = measure_fps(cap, frames=30, warmup=5, clock=FakeClock([10.0, 11.5]))
+    assert fps == pytest.approx(20.0)
+    assert cap.reads == 35
+
+
 def test_measure_fps_raises_on_failed_first_read():
     with pytest.raises(CameraError):
         measure_fps(FakeCapture(reads_ok=0), clock=FakeClock([0.0, 1.0]))
