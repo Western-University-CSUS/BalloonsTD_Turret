@@ -2,6 +2,7 @@ import argparse
 import os
 import re
 import sys
+import time
 
 import cv2
 
@@ -45,6 +46,7 @@ def main(argv: list[str] | None = None) -> int:
 
     cap = None
     out = None
+    csv_file = None
     try:
         cap = open_camera(args.camera, args.size)
         fps = measure_fps(cap, frames=60)
@@ -56,15 +58,22 @@ def main(argv: list[str] | None = None) -> int:
         if not out.isOpened():
             print(f"Could not open video writer for {video_path}", file=sys.stderr)
             return 1
+        csv_file = open(csv_path, "w", newline="")
+        csv_file.write("frame_index,t_capture\n")
         print(f"Recording to {video_path}")
 
         counter = FpsCounter()
+        frame_index = 0
         while True:
             ok, frame = cap.read()
+            t_capture = time.monotonic()
             if not ok:
                 print("Failed to read a frame from the camera", file=sys.stderr)
                 return 1
             out.write(frame)
+            csv_file.write(f"{frame_index},{t_capture:.6f}\n")
+            frame_index += 1
+
 
             counter.tick()
             display = frame.copy()
@@ -87,7 +96,10 @@ def main(argv: list[str] | None = None) -> int:
             cap.release()
         if out is not None:
             out.release()
+        if csv_file is not None:
+            csv_file.close()
         cv2.destroyAllWindows()
+        
 
 
 if __name__ == "__main__":
