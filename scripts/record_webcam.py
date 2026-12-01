@@ -60,6 +60,7 @@ def main(argv: list[str] | None = None) -> int:
     writer = None
     max_wait_in_frames = 60  # Caps the queue size
     q = queue.Queue(maxsize=max_wait_in_frames)
+    dropped = 0
     try:
         cap = open_camera(args.camera, args.size, fourcc="MJPG")
         fps = measure_fps(cap, frames=60)
@@ -85,8 +86,11 @@ def main(argv: list[str] | None = None) -> int:
             if not ok:
                 print("Failed to read a frame from the camera", file=sys.stderr)
                 return 1
-            q.put((frame_index, t_capture, frame))
-            frame_index += 1
+            try:
+                q.put_nowait((frame_index, t_capture, frame))
+                frame_index += 1
+            except queue.Full:
+                dropped += 1
 
             counter.tick()
             display = frame.copy()
@@ -114,6 +118,8 @@ def main(argv: list[str] | None = None) -> int:
             out.release()
         if csv_file is not None:
             csv_file.close()
+        if dropped > 0:
+            print(f"Warning: dropped {dropped} frames, please re-record", file=sys.stderr)
         cv2.destroyAllWindows()
         
 
