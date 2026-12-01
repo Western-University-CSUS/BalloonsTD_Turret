@@ -1,7 +1,9 @@
 import argparse
 import os
+import queue
 import re
 import sys
+import threading
 import time
 
 import cv2
@@ -36,6 +38,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def writer_loop(q: queue.Queue, out: cv2.VideoWriter, csv_file) -> None:
+    while (item := q.get()) is not None:
+        index, t_capture, frame = item
+        out.write(frame)
+        csv_file.write(f"{index},{t_capture:.6f}\n")
+
+
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     video_path = os.path.join(args.out_dir, f"{args.session}.mp4")
@@ -48,6 +57,9 @@ def main(argv: list[str] | None = None) -> int:
     cap = None
     out = None
     csv_file = None
+    writer = None
+    max_wait_in_frames = 60  # Caps the queue size
+    q = queue.Queue(maxsize=max_wait_in_frames)
     try:
         cap = open_camera(args.camera, args.size, fourcc="MJPG")
         fps = measure_fps(cap, frames=60)
@@ -61,6 +73,8 @@ def main(argv: list[str] | None = None) -> int:
             return 1
         csv_file = open(csv_path, "w", newline="")
         csv_file.write("frame_index,t_capture\n")
+        writer = threading.Thread(target=writer_loop, args=(q, out, csv_file))
+        writer.start()
         print(f"Recording to {video_path}")
 
         counter = FpsCounter()
@@ -71,8 +85,7 @@ def main(argv: list[str] | None = None) -> int:
             if not ok:
                 print("Failed to read a frame from the camera", file=sys.stderr)
                 return 1
-            out.write(frame)
-            csv_file.write(f"{frame_index},{t_capture:.6f}\n")
+            q.put((frame_index, t_capture, frame))
             frame_index += 1
 
             counter.tick()
@@ -92,6 +105,9 @@ def main(argv: list[str] | None = None) -> int:
         print(error, file=sys.stderr)
         return 1
     finally:
+        if writer is not None:
+            q.put(None)
+            writer.join()
         if cap is not None:
             cap.release()
         if out is not None:
