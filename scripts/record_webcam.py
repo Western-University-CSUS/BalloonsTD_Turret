@@ -47,7 +47,7 @@ def main(argv: list[str] | None = None) -> int:
     out = None
     try:
         cap = open_camera(args.camera, args.size)
-        fps = measure_fps(cap)
+        fps = measure_fps(cap, frames=60)
         print(describe_camera(cap, fps))
         width, height = frame_size(cap)
 
