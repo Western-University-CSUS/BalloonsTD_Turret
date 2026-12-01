@@ -86,6 +86,9 @@ def main(argv: list[str] | None = None) -> int:
             if not ok:
                 print("Failed to read a frame from the camera", file=sys.stderr)
                 return 1
+            if not writer.is_alive():
+                print("Writer thread stopped, recording is incomplete", file=sys.stderr)
+                return 1
             try:
                 q.put_nowait((frame_index, t_capture, frame))
                 frame_index += 1
@@ -110,7 +113,12 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     finally:
         if writer is not None:
-            q.put(None)
+            while writer.is_alive():
+                try:
+                    q.put(None, timeout=0.5)
+                    break
+                except queue.Full:
+                    pass
             writer.join()
         if cap is not None:
             cap.release()
