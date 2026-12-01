@@ -12,7 +12,7 @@ def test_parse_session_accepts_valid_ids(text):
 
 
 @pytest.mark.parametrize("text", [
-    "20261130_skipN", "2030_lab_1", "20261130_1_lab", 
+    "20261130_skipN", "2030_lab_1", "20261130_1_lab",
     "", "20261130_Lab_1", "20261130_lab_0", "20261130_lab/1"
     ])
 def test_parse_session_rejects_bad_ids(text):

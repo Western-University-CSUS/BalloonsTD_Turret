@@ -33,7 +33,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     add_camera_args(parser)
     parser.set_defaults(size=(1280, 720))
     parser.add_argument("--out-dir", default="footage", help="output folder (default footage)")
-    parser.add_argument("--session", required=True, type=parse_session, 
+    parser.add_argument("--session", required=True, type=parse_session,
                         metavar="YYYYMMDD_room_n", help="session id")
     return parser.parse_args(argv)
 
@@ -63,7 +63,7 @@ def main(argv: list[str] | None = None) -> int:
     dropped = 0
     try:
         cap = open_camera(args.camera, args.size, fourcc="MJPG")
-        fps = measure_fps(cap, frames=60)
+        fps = measure_fps(cap, frames=60, warmup=30)
         print(describe_camera(cap, fps))
         width, height = frame_size(cap)
 
@@ -129,7 +129,7 @@ def main(argv: list[str] | None = None) -> int:
         if dropped > 0:
             print(f"Warning: dropped {dropped} frames, please re-record", file=sys.stderr)
         cv2.destroyAllWindows()
-        
+
 
 if __name__ == "__main__":
     sys.exit(main())
