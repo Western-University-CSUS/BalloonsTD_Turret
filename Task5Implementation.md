@@ -58,3 +58,36 @@ Reviewed 20 boxed previews from each dataset. Open Images includes source
 annotations for hot-air balloons, parade inflatables and balloon sculptures.
 Some Kaggle previews show balloons without annotations. The export preserves
 the source annotations after the specified filtering and class normalization.
+
+## Open Images bunch review
+
+Reviewed contact sheets covering all 2,273 train images and 38 validation
+images, then enlarged likely matches to identify the affected label rows.
+The review found 14 clear cases across 20 label rows. Small or heavily
+occluded bunches are harder to identify at contact-sheet scale.
+
+All listed rows correspond to source annotations with `IsGroupOf=0`.
+Row numbers are one-based in `pinpoint-data/public/oi_balloon/labels/<split>/<image ID>.txt`.
+Numbered previews are in `pinpoint-data/t5-bunch-review/full/`.
+
+| Split | Image ID | Label rows | What the boxes cover |
+| --- | --- | ---: | --- |
+| train | `097cfdf19049f1e9` | 1 | Multicolour bunch over a crowd |
+| train | `175e0e33169f6d2e` | 1 | Pink and yellow balloon backdrop |
+| train | `2e2d82183218f797` | 1 | Multicolour balloons behind rails |
+| train | `42438ea807df291b` | 1, 2 | Large green and blue balloons and smaller balloons underneath |
+| train | `5a46ff1ac39df996` | 1 | Blue and white bunch by a window |
+| train | `5ea0533e32b1dbb3` | 1 | Red and white balloons at a table |
+| train | `6fdadf22fb1f6d3e` | 6 | Orange bunch at the right of the group photo |
+| train | `9023e6f48d2f9774` | 1 | Overlapping red balloons |
+| train | `99eab4b4d66364fb` | 1 | Round green balloon and pink balloon base |
+| train | `9c0ea3c174d6b351` | 1 | Two overlapping balloons in a grayscale photo |
+| train | `cc1ffb265c9b0edf` | 1 | Blue and white balloon garland |
+| train | `d06bdc5d9533835b` | 1, 2 | Two arrangements with yellow smiley balloons and smaller bases |
+| val | `9d5bd93ed5931ecf` | 1, 2, 3, 5, 7 | Four green bunches and a yellow bunch |
+| val | `e9e385e69f02521e` | 1 | Orange, blue and foil balloon bunch |
+
+Relabeling is pending. Replace each listed group row with a tight class-`0`
+box for each distinguishable balloon's visible portion. Keep existing
+individual boxes and avoid duplicating them. Review ambiguous twisted
+sculptures separately because one continuous balloon can have multiple lobes.
