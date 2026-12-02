@@ -50,14 +50,14 @@ Kaggle uses `images/` and `labels/` directly under `serhiibiruk/`.
 
 | Dataset | Split | Images | Boxes |
 | --- | --- | ---: | ---: |
-| Open Images V7 | Train | 2,273 | 11,900 |
-| Open Images V7 | Validation | 38 | 120 |
+| Open Images V7 | Train | 2,273 | 12,028 |
+| Open Images V7 | Validation | 38 | 198 |
 | serhiibiruk | Train | 515 | 2,295 |
 
 Reviewed 20 boxed previews from each dataset. Open Images includes source
 annotations for hot-air balloons, parade inflatables and balloon sculptures.
-Some Kaggle previews show balloons without annotations. The export preserves
-the source annotations after the specified filtering and class normalization.
+Some Kaggle previews show balloons without annotations. The Open Images counts
+include the targeted corrections below.
 
 ## Open Images bunch review
 
@@ -67,8 +67,8 @@ The review found 14 clear cases across 20 label rows. Small or heavily
 occluded bunches are harder to identify at contact-sheet scale.
 
 All listed rows correspond to source annotations with `IsGroupOf=0`.
-Row numbers are one-based in `pinpoint-data/public/oi_balloon/labels/<split>/<image ID>.txt`.
-Numbered previews are in `pinpoint-data/t5-bunch-review/full/`.
+Row numbers refer to the uncorrected YOLO export and start at 1.
+Original numbered previews are in `pinpoint-data/t5-bunch-review/full/`.
 
 | Split | Image ID | Label rows | What the boxes cover |
 | --- | --- | ---: | --- |
@@ -87,7 +87,10 @@ Numbered previews are in `pinpoint-data/t5-bunch-review/full/`.
 | val | `9d5bd93ed5931ecf` | 1, 2, 3, 5, 7 | Four green bunches and a yellow bunch |
 | val | `e9e385e69f02521e` | 1 | Orange, blue and foil balloon bunch |
 
-Relabeling is pending. Replace each listed group row with a tight class-`0`
-box for each distinguishable balloon's visible portion. Keep existing
-individual boxes and avoid duplicating them. Review ambiguous twisted
-sculptures separately because one continuous balloon can have multiple lobes.
+The exporter applies [the corrections](scripts/open_images_balloon_corrections.json)
+after filtering source group boxes. They remove 14 train rows and 6 validation
+rows and add 142 train boxes and 84 validation boxes around distinguishable
+balloons. Existing individual annotations are preserved. In crowded or occluded
+regions, boxes were drawn around the visible portions. Ambiguous shapes were
+left for separate review. Corrected previews are in
+`pinpoint-data/t5-bunch-review/corrected/`.

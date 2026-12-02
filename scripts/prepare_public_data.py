@@ -1,11 +1,15 @@
 """Prepare and audit the two public balloon datasets for Stage 1."""
 
 import argparse
+import json
+from collections import Counter
 from pathlib import Path
 from shutil import copyfile
 from tempfile import TemporaryDirectory
 
 from preview_label import IMAGE_SUFFIXES, write_previews
+
+OPEN_IMAGES_CORRECTIONS = Path(__file__).with_name("open_images_balloon_corrections.json")
 
 
 def prepare_kaggle(source, output):
@@ -55,6 +59,27 @@ def prepare_open_images(output):
             export_dir=str(output), dataset_type=fo.types.YOLOv5Dataset,
             label_field=field, split=destination, classes=["balloon"], include_path=False,
         )
+    apply_open_images_corrections(output)
+
+
+def apply_open_images_corrections(output):
+    """Replace reviewed bunch boxes by matching their original YOLO coordinates."""
+    corrections = json.loads(OPEN_IMAGES_CORRECTIONS.read_text())
+    for split, images in corrections.items():
+        for image_id, patch in images.items():
+            label = output / "labels" / split / f"{image_id}.txt"
+            rows = label.read_text().splitlines()
+            remaining = Counter(tuple(map(float, row.split())) for row in patch["remove"])
+            kept = []
+            for row in rows:
+                box = tuple(map(float, row.split()))
+                if remaining[box]:
+                    remaining[box] -= 1
+                else:
+                    kept.append(row)
+            if remaining.total():
+                raise ValueError(f"Original bunch box missing from {label}")
+            label.write_text("\n".join([*kept, *patch["add"]]) + "\n")
 
 
 def audit_split(images, labels):
