@@ -24,3 +24,37 @@ for split, out_split in (("train", "train"), ("validation", "val")):
     view.export(export_dir="oi_balloon", dataset_type=fo.types.YOLOv5Dataset,
                 label_field="ground_truth", split=out_split, classes=["Balloon"])
 Done when: both sets are in the Drive; the issue lists image and box counts per set (Open Images train should be about 2.3k images after dropping group-of boxes); 20 random images per set checked by eye with their boxes drawn.
+
+## Reproduce the export
+
+From the repo root, use Python 3.11. Extract the Kaggle archive so
+`pinpoint-data/train/` contains `images/` and `labels/`. Then run:
+
+```sh
+python -m pip install -e ".[dev]" fiftyone
+python scripts/prepare_public_data.py
+```
+
+The script prints image and box counts for each split and writes 20
+seeded random previews per dataset to `pinpoint-data/t5-previews/`.
+It keeps the first Kaggle image in filename order for each original
+stem and preserves the selected image's matching label file. Pass
+`--dataset serhiibiruk` or `--dataset oi_balloon` to prepare one
+dataset, or `--output <new-directory>` to regenerate an existing export.
+
+The output under `pinpoint-data/public/` matches the Drive layout.
+Open Images uses `images/{train,val}` and `labels/{train,val}`.
+Kaggle uses `images/` and `labels/` directly under `serhiibiruk/`.
+
+## Local verification
+
+| Dataset | Split | Images | Boxes |
+| --- | --- | ---: | ---: |
+| Open Images V7 | Train | 2,273 | 11,900 |
+| Open Images V7 | Validation | 38 | 120 |
+| serhiibiruk | Train | 515 | 2,295 |
+
+Reviewed 20 boxed previews from each dataset. Open Images includes source
+annotations for hot-air balloons, parade inflatables and balloon sculptures.
+Some Kaggle previews show balloons without annotations. The export preserves
+the source annotations after the specified filtering and class normalization.
