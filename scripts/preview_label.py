@@ -1,6 +1,5 @@
 """Draw saved dataset annotations on copies of 20 randomly sampled images."""
 
-from pathlib import Path
 from random import Random
 
 import cv2
@@ -34,18 +33,3 @@ def write_previews(samples, output):
             raise SystemExit(f"Could not save {preview}")
 
     print(f"Saved {len(sample)} previews in {output}")
-
-
-def main():
-    data_root = Path(__file__).resolve().parents[1] / "pinpoint-data"
-    dataset = data_root / "prepared" / "serhiibiruk"
-    samples = [
-        (image, dataset / "labels" / image.with_suffix(".txt").name)
-        for image in sorted((dataset / "images").iterdir())
-        if image.is_file() and image.suffix.lower() in IMAGE_SUFFIXES
-    ]
-    write_previews(samples, data_root / "previews" / "serhiibiruk")
-
-
-if __name__ == "__main__":
-    main()
